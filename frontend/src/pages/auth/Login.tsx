@@ -5,6 +5,11 @@ import { GoogleLogin } from '@react-oauth/google';
 import { authApi } from '../../lib/api';
 import { useAppStore } from '../../store';
 
+// Demo credentials match backend/prisma/seed.ts (demoSeed.ts)
+const DEMO_PHONE = '+919999999999';
+const DEMO_PASSWORD = 'demo1234';
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
+
 // ─── Pupil (bare dark circle, tracks mouse) ────────────────────────
 interface PupilProps {
   size?: number;
@@ -214,7 +219,9 @@ export const Login: React.FC = () => {
   const handleDemo = async () => {
     setError(''); setLoading(true);
     try {
-      const res = await authApi.login('+919999999999', 'demo1234');
+      setPhone(DEMO_PHONE);
+      setPassword(DEMO_PASSWORD);
+      const res = await authApi.login(DEMO_PHONE, DEMO_PASSWORD);
       setAuth(res.token, res.dealer);
     } catch (err: unknown) {
       setError((err as Error).message || 'Demo login failed');
@@ -465,19 +472,23 @@ export const Login: React.FC = () => {
                   {loading ? 'Signing in…' : 'Sign In'}
                 </button>
 
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-px bg-[var(--border)]" />
-                  <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">or</span>
-                  <div className="flex-1 h-px bg-[var(--border)]" />
-                </div>
+                {GOOGLE_CLIENT_ID && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 h-px bg-[var(--border)]" />
+                      <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">or</span>
+                      <div className="flex-1 h-px bg-[var(--border)]" />
+                    </div>
 
-                <div className="flex justify-center">
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => setError('Google sign-in failed')}
-                    theme="filled_black" shape="rectangular" size="large" width="100%" text="signin_with"
-                  />
-                </div>
+                    <div className="flex justify-center">
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={() => setError('Google sign-in failed')}
+                        theme="filled_black" shape="rectangular" size="large" width="100%" text="signin_with"
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-px bg-[var(--border)]" />
@@ -490,7 +501,8 @@ export const Login: React.FC = () => {
                   <Tractor size={16} />{loading ? 'Loading demo…' : 'Try the Live Demo'}
                 </button>
                 <p className="text-center text-xs text-[var(--text-muted)]">
-                  Read-only-safe demo account — data resets each login.
+                  Demo login: <span className="text-amber-300 font-medium">{DEMO_PHONE}</span> /{' '}
+                  <span className="text-amber-300 font-medium">{DEMO_PASSWORD}</span> — data resets each login.
                 </p>
               </form>
             ) : (
@@ -539,19 +551,23 @@ export const Login: React.FC = () => {
                   {loading ? 'Creating account…' : 'Create Account'}
                 </button>
 
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-px bg-[var(--border)]" />
-                  <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">or sign up with</span>
-                  <div className="flex-1 h-px bg-[var(--border)]" />
-                </div>
+                {GOOGLE_CLIENT_ID && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 h-px bg-[var(--border)]" />
+                      <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">or sign up with</span>
+                      <div className="flex-1 h-px bg-[var(--border)]" />
+                    </div>
 
-                <div className="flex justify-center">
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => setError('Google sign-in failed')}
-                    theme="filled_black" shape="rectangular" size="large" width="100%" text="signup_with"
-                  />
-                </div>
+                    <div className="flex justify-center">
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={() => setError('Google sign-in failed')}
+                        theme="filled_black" shape="rectangular" size="large" width="100%" text="signup_with"
+                      />
+                    </div>
+                  </>
+                )}
               </form>
             )}
           </div>

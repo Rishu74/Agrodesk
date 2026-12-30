@@ -15,6 +15,10 @@ import cors from 'cors';
 import helmet from 'helmet';
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
+import swaggerUi from 'swagger-ui-express';
+import { readFileSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { geminiText } from './lib/llm.js';
 import { prisma as _prisma } from './lib/prisma.js';
 const prisma = _prisma as any;
@@ -70,6 +74,18 @@ const PORT = process.env.PORT || 3001;
 // trusting more hops than actually exist lets clients spoof their IP.
 app.set('trust proxy', 1);
 
+// ─── API DOCS (Swagger UI) ───────────────────────────────────
+// Mounted before helmet so Swagger UI's inline scripts/styles are not blocked
+// by the app-wide Content-Security-Policy. Spec lives at backend/openapi.json.
+const openapiSpec = JSON.parse(
+  readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../openapi.json'), 'utf8'),
+);
+app.get('/api/openapi.json', (_req, res) => res.json(openapiSpec));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, {
+  customSiteTitle: 'AgroDesk API Docs',
+  swaggerOptions: { persistAuthorization: true },
+}));
+
 // ─── MIDDLEWARE ──────────────────────────────────────────────
 app.use(helmet({
   contentSecurityPolicy: {
@@ -97,7 +113,8 @@ const splitOrigins = (v?: string) =>
   v ? v.split(',').map(normalizeOrigin).filter(Boolean) : [];
 
 const ALLOWED_ORIGINS = [
-  ...(isProd ? [] : ['http://localhost:5173', 'http://localhost:3000']),
+  // In dev, also allow the API's own origin so Swagger UI (/api/docs) can execute requests.
+  ...(isProd ? [] : ['http://localhost:5173', 'http://localhost:3000', `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]),
   ...splitOrigins(process.env.FRONTEND_URL),
   ...splitOrigins(process.env.EXTRA_CORS_ORIGINS),
 ];

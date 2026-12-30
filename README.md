@@ -40,7 +40,16 @@ cd ..
 ```
 
 Frontend → http://localhost:5173  
-API → http://localhost:3001/api/health
+API → http://localhost:3001/api/health  
+Swagger UI → http://localhost:3001/api/docs
+
+## Documentation
+
+| Doc | What it covers |
+|---|---|
+| [docs/API.md](docs/API.md) | Full API & integration guide: auth, endpoints, frontend client, workers, webhooks, third-party integrations, env vars, troubleshooting |
+| [docs/CICD.md](docs/CICD.md) | CI/CD pipeline and test setup |
+| [docs/SUPPORT-INTAKE.md](docs/SUPPORT-INTAKE.md) | Support Intake module |
 
 ## Modules
 

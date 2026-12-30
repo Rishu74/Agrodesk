@@ -1,0 +1,3480 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "AgroDesk API",
+    "version": "1.0.0",
+    "description": "Tractor Dealer Intelligence Platform — REST API.\n\n### Quick start\n1. Call **POST /api/auth/login** with the demo credentials (`+919999999999` / `demo1234`).\n2. Copy the `token` from the response.\n3. Click **Authorize** (top right), paste the token and click **Authorize**.\n4. Try any endpoint with **Try it out → Execute**.\n\nAll dealer-scoped endpoints derive the dealership from the JWT — no `dealer_id` query parameter is needed. The demo account is safe: outbound sends are simulated and deletes are blocked (`simulated: true`), and demo data resets on every demo login."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3001",
+      "description": "Local development"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Service and database health"
+    },
+    {
+      "name": "Auth",
+      "description": "Dealer login, registration and profile"
+    },
+    {
+      "name": "Contacts",
+      "description": "Farmer leads and DPDP consent management"
+    },
+    {
+      "name": "Campaigns",
+      "description": "Outreach campaigns"
+    },
+    {
+      "name": "Recovery",
+      "description": "Money recovery cases and escalation"
+    },
+    {
+      "name": "Tractors",
+      "description": "Used tractor inventory"
+    },
+    {
+      "name": "Dashboard",
+      "description": "Metrics, activity and chart data"
+    },
+    {
+      "name": "Conversations",
+      "description": "Customer communication history"
+    },
+    {
+      "name": "Documents",
+      "description": "AI Accountant bills, OCR and Tally export"
+    },
+    {
+      "name": "Onboarding",
+      "description": "Dealership setup wizard"
+    },
+    {
+      "name": "Support",
+      "description": "Support Intake tickets and routing"
+    },
+    {
+      "name": "AI",
+      "description": "Gemini-powered script, listing and response generation"
+    },
+    {
+      "name": "Jobs",
+      "description": "Agent jobs (calls, WhatsApp, SMS)"
+    },
+    {
+      "name": "Webhooks",
+      "description": "Inbound provider callbacks (no JWT — Twilio signature or shared token)"
+    },
+    {
+      "name": "Telephony",
+      "description": "Media, ExoML, Plivo answer XML and Support voice IVR (public or token-gated)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Paste the `token` returned by /api/auth/login or /api/auth/register."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "description": "Error message, or a Zod validation error array."
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "phone",
+          "password"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919999999999"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "example": "demo1234"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "phone",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Shree Farm Equipments"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+919812345678"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "example": "secret123"
+          },
+          "city": {
+            "type": "string",
+            "example": "Pune"
+          },
+          "district": {
+            "type": "string",
+            "example": "Pune"
+          }
+        }
+      },
+      "ContactInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "phone"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Ravi Shinde"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 10,
+            "example": "9876543299"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "village": {
+            "type": "string",
+            "example": "Sinnar"
+          },
+          "district": {
+            "type": "string",
+            "example": "Nashik"
+          },
+          "state": {
+            "type": "string",
+            "example": "Maharashtra"
+          },
+          "language": {
+            "type": "string",
+            "default": "mr",
+            "example": "mr"
+          },
+          "lead_status": {
+            "type": "string",
+            "default": "new",
+            "example": "new",
+            "description": "e.g. new, contacted, qualified, proposal, won, lost"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0,
+            "example": 70
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "opt_in_whatsapp": {
+            "type": "boolean",
+            "default": false
+          },
+          "opt_in_sms": {
+            "type": "boolean",
+            "default": false
+          },
+          "opt_in_call": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "CampaignInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Kharif Season Offer"
+          },
+          "goal": {
+            "type": "string",
+            "default": "",
+            "example": "Promote new tractor finance offer"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "voice"
+            ],
+            "example": [
+              "whatsapp"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "default": "mr",
+            "example": "mr"
+          },
+          "total_contacts": {
+            "type": "integer",
+            "default": 0
+          },
+          "script_voice": {
+            "type": "string",
+            "nullable": true
+          },
+          "script_whatsapp": {
+            "type": "string",
+            "nullable": true
+          },
+          "script_sms": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "RecoveryInput": {
+        "type": "object",
+        "required": [
+          "customer_name",
+          "phone",
+          "amount_due",
+          "due_date"
+        ],
+        "properties": {
+          "customer_name": {
+            "type": "string",
+            "example": "Ganesh Thorat"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 10,
+            "example": "9876543288"
+          },
+          "amount_due": {
+            "type": "integer",
+            "example": 125000
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T00:00:00.000Z"
+          },
+          "escalation_stage": {
+            "type": "string",
+            "enum": [
+              "gentle",
+              "firm",
+              "stern",
+              "legal"
+            ],
+            "default": "gentle"
+          },
+          "ptp_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ptp_amount": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      },
+      "TractorInput": {
+        "type": "object",
+        "required": [
+          "make",
+          "model",
+          "year",
+          "hours",
+          "asking_price",
+          "cost_price"
+        ],
+        "properties": {
+          "make": {
+            "type": "string",
+            "example": "Mahindra"
+          },
+          "model": {
+            "type": "string",
+            "example": "275 DI"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1990,
+            "example": 2021
+          },
+          "hours": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1800
+          },
+          "asking_price": {
+            "type": "integer",
+            "example": 450000
+          },
+          "cost_price": {
+            "type": "integer",
+            "example": 410000
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "excellent",
+              "good",
+              "fair",
+              "poor"
+            ],
+            "default": "good"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          }
+        }
+      },
+      "ConversationInput": {
+        "type": "object",
+        "required": [
+          "contact_id",
+          "channel",
+          "content"
+        ],
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "example": "demo-c1"
+          },
+          "campaign_id": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "voice",
+              "sms",
+              "email"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "default": "outbound"
+          },
+          "content": {
+            "type": "string",
+            "example": "Namaskar, Mahindra 275 DI available at special price."
+          },
+          "status": {
+            "type": "string",
+            "default": "sent"
+          },
+          "twilio_sid": {
+            "type": "string"
+          },
+          "duration_sec": {
+            "type": "number"
+          },
+          "media_url": {
+            "type": "string"
+          }
+        }
+      },
+      "DocumentInput": {
+        "type": "object",
+        "required": [
+          "category",
+          "period_month"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "example": "purchase_bill"
+          },
+          "period_month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "filename": {
+            "type": "string",
+            "example": "bill-001.jpg"
+          },
+          "file_url": {
+            "type": "string"
+          }
+        }
+      },
+      "SupportRequestInput": {
+        "type": "object",
+        "required": [
+          "phone",
+          "note"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "minLength": 6,
+            "example": "9876543201"
+          },
+          "note": {
+            "type": "string",
+            "example": "Tractor hydraulic lift not working"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SERVICE",
+              "REPAIR",
+              "OTHER",
+              "UNSURE"
+            ],
+            "default": "OTHER"
+          },
+          "note_en": {
+            "type": "string"
+          },
+          "caller_name": {
+            "type": "string",
+            "example": "Ramesh Patil"
+          },
+          "contact_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "machine_id": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service and database status",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "ok",
+                  "service": "AgroDesk API",
+                  "version": "1.0.0",
+                  "db": "ok",
+                  "timestamp": "2026-12-29T04:10:55.452Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login with phone and password",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "phone": "+919999999999",
+                "password": "demo1234"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JWT token and dealer profile",
+            "content": {
+              "application/json": {
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "dealer": {
+                    "id": "demo",
+                    "name": "AgroDesk Demo Dealership",
+                    "city": "Nashik",
+                    "district": "Nashik",
+                    "phone": "+919999999999",
+                    "email": "demo@agrodesk.app",
+                    "language": "mr",
+                    "plan": "demo",
+                    "is_demo": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register a new dealership",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dealership created; returns token and dealer"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "409": {
+            "description": "Phone already registered"
+          }
+        }
+      }
+    },
+    "/api/auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in with Google ID token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "credential"
+                ],
+                "properties": {
+                  "credential": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token and dealer profile"
+          },
+          "401": {
+            "description": "Google sign-in failed"
+          },
+          "503": {
+            "description": "Google auth not configured"
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Get the logged-in dealer profile",
+        "responses": {
+          "200": {
+            "description": "Dealer profile"
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    },
+    "/api/auth/profile": {
+      "patch": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Update dealer profile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "gst_number": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "city": "Nashik",
+                "language": "mr"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated dealer profile"
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    },
+    "/api/contacts": {
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "List contacts",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "new"
+            },
+            "description": "Filter by lead_status; use 'all' for no filter"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search name, phone or village"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ contacts, total }"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Create a contact",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ contact, success: true }"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/contacts/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "demo-c1"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Get a contact",
+        "responses": {
+          "200": {
+            "description": "{ contact }"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Update a contact (partial)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ contact, success: true }"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Delete a contact (blocked/simulated for demo account)",
+        "responses": {
+          "200": {
+            "description": "{ success: true }"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/contacts/{id}/opt-in": {
+      "post": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Record explicit consent for a channel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-c1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel"
+                ],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "whatsapp",
+                      "sms",
+                      "call"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "default": "manual"
+                  }
+                }
+              },
+              "example": {
+                "channel": "whatsapp",
+                "source": "manual"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ success, channel, opted_in_at }"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/contacts/{id}/opt-out": {
+      "post": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Revoke consent for a channel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-c1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel"
+                ],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "whatsapp",
+                      "sms",
+                      "call"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "channel": "whatsapp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ success, channel, opted_out_at }"
+          }
+        }
+      }
+    },
+    "/api/contacts/{id}/export": {
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "DPDP right to access — export contact data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contact, consent history and communication history"
+          }
+        }
+      }
+    },
+    "/api/contacts/{id}/erase": {
+      "post": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "DPDP right to erasure — anonymize contact data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success: true, erased_at, contact_id }"
+          }
+        }
+      }
+    },
+    "/api/campaigns": {
+      "get": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "List campaigns",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "idle",
+                "running",
+                "paused",
+                "completed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ campaigns, total }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Create a campaign",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ campaign, success: true }"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/campaigns/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "demo-camp1"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Get a campaign",
+        "responses": {
+          "200": {
+            "description": "{ campaign }"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Update campaign details",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ campaign, success: true }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Delete a campaign (blocked/simulated for demo account)",
+        "responses": {
+          "200": {
+            "description": "{ success: true }"
+          }
+        }
+      }
+    },
+    "/api/campaigns/{id}/status": {
+      "patch": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Change campaign status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-camp1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "idle",
+                      "running",
+                      "paused",
+                      "completed"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "status": "running"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ campaign, success: true }"
+          }
+        }
+      }
+    },
+    "/api/campaigns/{id}/progress": {
+      "patch": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Increment campaign progress counters",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-camp1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sent": {
+                    "type": "integer"
+                  },
+                  "responses": {
+                    "type": "integer"
+                  },
+                  "interested": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "example": {
+                "sent": 1,
+                "responses": 0,
+                "interested": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ campaign, success: true }"
+          }
+        }
+      }
+    },
+    "/api/campaigns/{id}/contacts": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "demo-camp1"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "List contacts attached to a campaign",
+        "responses": {
+          "200": {
+            "description": "{ contacts, total }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Attach contacts to a campaign",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "contact_ids"
+                ],
+                "properties": {
+                  "contact_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 500
+                  }
+                }
+              },
+              "example": {
+                "contact_ids": [
+                  "demo-c1",
+                  "demo-c2"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ campaign, added, success: true }"
+          }
+        }
+      }
+    },
+    "/api/campaigns/{id}/contacts/{contact_id}": {
+      "delete": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Detach a contact from a campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-camp1"
+          },
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ campaign, success: true }"
+          }
+        }
+      }
+    },
+    "/api/recovery": {
+      "get": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "List recovery cases",
+        "parameters": [
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gentle",
+                "firm",
+                "stern",
+                "legal"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "resolved",
+                "written_off"
+              ],
+              "default": "active"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ cases, total, total_due }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Create a recovery case",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ case, success: true }"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/recovery/{id}": {
+      "patch": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Update a recovery case",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-r1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "escalation_stage": {
+                    "type": "string",
+                    "enum": [
+                      "gentle",
+                      "firm",
+                      "stern",
+                      "legal"
+                    ]
+                  },
+                  "ptp_date": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "ptp_amount": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "resolved",
+                      "written_off"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "escalation_stage": "stern",
+                "status": "active"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ case, success: true }"
+          }
+        }
+      }
+    },
+    "/api/recovery/{id}/contact": {
+      "post": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Log contact with a debtor (demo: simulated)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-r1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel"
+                ],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "voice",
+                      "whatsapp",
+                      "sms",
+                      "email"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "default": ""
+                  },
+                  "script": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "channel": "sms",
+                "outcome": "Reminder sent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ success, case, queued }"
+          },
+          "403": {
+            "description": "Case is under legal hold"
+          }
+        }
+      }
+    },
+    "/api/recovery/bulk": {
+      "post": {
+        "tags": [
+          "Recovery"
+        ],
+        "summary": "Queue bulk recovery outreach (demo: simulated)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": [
+                      "voice",
+                      "whatsapp"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "channels": [
+                  "sms"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ success, queued, cases }"
+          }
+        }
+      }
+    },
+    "/api/tractors": {
+      "get": {
+        "tags": [
+          "Tractors"
+        ],
+        "summary": "List used tractors",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "available",
+                "reserved",
+                "sold"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ tractors, total }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tractors"
+        ],
+        "summary": "Create a used tractor listing",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TractorInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ tractor, success: true }"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/tractors/urgency-refresh": {
+      "post": {
+        "tags": [
+          "Tractors"
+        ],
+        "summary": "Recalculate urgency scores for available inventory",
+        "responses": {
+          "200": {
+            "description": "{ success, updated }"
+          }
+        }
+      }
+    },
+    "/api/tractors/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "demo-t1"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Tractors"
+        ],
+        "summary": "Get a tractor",
+        "responses": {
+          "200": {
+            "description": "{ tractor }"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Tractors"
+        ],
+        "summary": "Update a tractor (partial)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TractorInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ tractor, success: true }"
+          }
+        }
+      }
+    },
+    "/api/tractors/{id}/status": {
+      "patch": {
+        "tags": [
+          "Tractors"
+        ],
+        "summary": "Change tractor status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-t1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "available",
+                      "reserved",
+                      "sold"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "status": "reserved"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ tractor, success: true }"
+          }
+        }
+      }
+    },
+    "/api/tractors/{id}/description": {
+      "patch": {
+        "tags": [
+          "Tractors"
+        ],
+        "summary": "Save AI-generated listing description",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-t1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "description"
+                ],
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "description": "Well-maintained Sonalika DI 745 III, ready for the season."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ tractor, success: true }"
+          }
+        }
+      }
+    },
+    "/api/dashboard/metrics": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Dashboard KPI metrics",
+        "responses": {
+          "200": {
+            "description": "Lead, campaign, recovery, inventory and conversion metrics"
+          }
+        }
+      }
+    },
+    "/api/dashboard/activity": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Recent agent job activity",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ activity }"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Clear pending/queued/failed activity (blocked/simulated for demo account)",
+        "responses": {
+          "200": {
+            "description": "{ success, cleared }"
+          }
+        }
+      }
+    },
+    "/api/dashboard/charts": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Chart data (sales trend, channels, weekly activity, trends)",
+        "responses": {
+          "200": {
+            "description": "{ salesTrend, channels, weekly, trends }"
+          }
+        }
+      }
+    },
+    "/api/conversations": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "List conversations",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "whatsapp",
+                "voice",
+                "sms",
+                "email"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ conversations, total }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Record a conversation message",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ conversation, success: true }"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/conversations/context/{contact_id}": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Get last 10 conversations for a contact (AI context)",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo-c1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ conversations, summary }"
+          }
+        }
+      }
+    },
+    "/api/conversations/stats": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversation stats for the last 30 days",
+        "responses": {
+          "200": {
+            "description": "{ total, sent, responses, interested, byChannel, byIntent, byDay }"
+          }
+        }
+      }
+    },
+    "/api/documents": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "List documents",
+        "parameters": [
+          {
+            "name": "period_month",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "2026-12"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ documents, total }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Create a document record",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ document, success: true }"
+          }
+        }
+      }
+    },
+    "/api/documents/upload": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Upload a bill image/PDF with OCR extraction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "category",
+                  "period_month"
+                ],
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "example": "purchase_bill"
+                  },
+                  "period_month": {
+                    "type": "string",
+                    "example": "2026-12"
+                  },
+                  "filename": {
+                    "type": "string",
+                    "example": "bill-001.jpg"
+                  },
+                  "file_base64": {
+                    "type": "string",
+                    "description": "Base64 file content without the data: prefix (optional)"
+                  },
+                  "mime_type": {
+                    "type": "string",
+                    "example": "image/jpeg"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ document, success: true }"
+          },
+          "413": {
+            "description": "File too large (max ~8MB)"
+          }
+        }
+      }
+    },
+    "/api/documents/tally-export": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Download Tally-importable XML for confirmed documents",
+        "parameters": [
+          {
+            "name": "period_month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "2026-12"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tally XML file",
+            "content": {
+              "application/xml": {}
+            }
+          },
+          "400": {
+            "description": "period_month is required"
+          },
+          "404": {
+            "description": "No confirmed documents for this period"
+          }
+        }
+      }
+    },
+    "/api/documents/send-to-accountant": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Queue documents to be sent to the accountant (demo: simulated)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "accountant_id",
+                  "period_month"
+                ],
+                "properties": {
+                  "accountant_id": {
+                    "type": "string",
+                    "example": "demo-acc1"
+                  },
+                  "period_month": {
+                    "type": "string",
+                    "example": "2026-12"
+                  }
+                }
+              },
+              "example": {
+                "accountant_id": "demo-acc1",
+                "period_month": "2026-12"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ success, sent, to }"
+          },
+          "404": {
+            "description": "Accountant not found"
+          }
+        }
+      }
+    },
+    "/api/documents/accountants": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "List accountants for the dealership",
+        "responses": {
+          "200": {
+            "description": "{ accountants }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Add an accountant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "phone",
+                  "email"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "CA Sharma & Co"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "example": "9876500002"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "sharma@caoffice.com"
+                  },
+                  "tally_enabled": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "is_default": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ accountant, success: true }"
+          }
+        }
+      }
+    },
+    "/api/documents/{id}/confirm": {
+      "patch": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Confirm a document",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ document, success: true }"
+          }
+        }
+      }
+    },
+    "/api/documents/{id}": {
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Delete a document (blocked/simulated for demo account)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ success: true }"
+          }
+        }
+      }
+    },
+    "/api/onboarding/brands": {
+      "get": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "List active tractor brands",
+        "responses": {
+          "200": {
+            "description": "{ brands }"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Save brands the dealership sells",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "brand_ids"
+                ],
+                "properties": {
+                  "brand_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ dealer, success: true }"
+          }
+        }
+      }
+    },
+    "/api/onboarding/status": {
+      "get": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Get setup progress and checklist",
+        "responses": {
+          "200": {
+            "description": "{ dealer, checklist, complete }"
+          }
+        }
+      }
+    },
+    "/api/onboarding/profile": {
+      "patch": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Save organization details",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "gst_number": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "business_type": {
+                    "type": "string",
+                    "enum": [
+                      "authorized_dealer",
+                      "reseller",
+                      "both"
+                    ]
+                  },
+                  "logo_url": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "AgroDesk Demo Dealership",
+                "city": "Nashik",
+                "district": "Nashik",
+                "business_type": "both"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ dealer, success: true }"
+          }
+        }
+      }
+    },
+    "/api/onboarding/plan": {
+      "patch": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Select a subscription plan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "plan"
+                ],
+                "properties": {
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "starter",
+                      "growth",
+                      "pro"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "plan": "growth"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ dealer, success: true }"
+          }
+        }
+      }
+    },
+    "/api/onboarding/complete": {
+      "post": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Finish onboarding",
+        "responses": {
+          "200": {
+            "description": "{ dealer, success: true }"
+          },
+          "400": {
+            "description": "Profile incomplete"
+          }
+        }
+      }
+    },
+    "/api/support/requests": {
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "List support requests",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "SEEN",
+                "IN_PROGRESS",
+                "DONE"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SERVICE",
+                "REPAIR",
+                "OTHER",
+                "UNSURE"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ requests, total, page, pageSize }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Create a support request manually",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ request, success: true }"
+          },
+          "400": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/support/requests/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Get a support request",
+        "responses": {
+          "200": {
+            "description": "{ request }"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Update a support request",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "NEW",
+                      "SEEN",
+                      "IN_PROGRESS",
+                      "DONE"
+                    ]
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "SERVICE",
+                      "REPAIR",
+                      "OTHER",
+                      "UNSURE"
+                    ]
+                  },
+                  "machineId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              },
+              "example": {
+                "status": "IN_PROGRESS"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ request, success: true }"
+          }
+        }
+      }
+    },
+    "/api/support/summary": {
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Support intake summary counts",
+        "responses": {
+          "200": {
+            "description": "{ newCount, untransferredCount, oldestNewAt }"
+          }
+        }
+      }
+    },
+    "/api/support/routing": {
+      "get": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Get support routing settings",
+        "responses": {
+          "200": {
+            "description": "{ routing }"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Support"
+        ],
+        "summary": "Save support routing settings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mechanic_phone": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "technician_phone": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "dealer_phone": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "office_hours_start": {
+                    "type": "string",
+                    "example": "09:00"
+                  },
+                  "office_hours_end": {
+                    "type": "string",
+                    "example": "19:00"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ routing, success: true }"
+          }
+        }
+      }
+    },
+    "/api/ai/script": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Generate a sales/recovery script (requires a real GEMINI_API_KEY)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "example": "cold_call_new"
+                  },
+                  "language": {
+                    "type": "string",
+                    "default": "mr",
+                    "example": "mr"
+                  },
+                  "context": {
+                    "type": "object"
+                  }
+                }
+              },
+              "example": {
+                "type": "cold_call_new",
+                "language": "mr",
+                "context": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ script, type, language, generated_at }"
+          },
+          "500": {
+            "description": "Failed to generate script"
+          }
+        }
+      }
+    },
+    "/api/ai/listing": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Generate a used tractor listing description",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tractor"
+                ],
+                "properties": {
+                  "tractor": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "make": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "year": {
+                        "type": "integer"
+                      },
+                      "hours": {
+                        "type": "integer"
+                      },
+                      "condition": {
+                        "type": "string"
+                      },
+                      "asking_price": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "tractor": {
+                  "id": "demo-t1",
+                  "make": "Sonalika",
+                  "model": "DI 745 III",
+                  "year": 2019,
+                  "hours": 3200,
+                  "condition": "good",
+                  "asking_price": 520000
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ description }"
+          }
+        }
+      }
+    },
+    "/api/ai/respond": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Generate an AI Salesman reply to a customer message",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "history": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "language": {
+                    "type": "string",
+                    "default": "mr"
+                  },
+                  "contact_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "message": "Mahindra 575 DI cha bhav kiti?",
+                "language": "mr",
+                "history": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ reply, language }"
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "List agent jobs",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "pending"
+            }
+          },
+          {
+            "name": "agent_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "voice_call"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ jobs }"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Create and enqueue an agent job (demo: simulated)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "agent_type"
+                ],
+                "properties": {
+                  "agent_type": {
+                    "type": "string",
+                    "example": "voice_call"
+                  },
+                  "payload": {
+                    "type": "object"
+                  },
+                  "scheduled_for": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              "example": {
+                "agent_type": "voice_call",
+                "payload": {
+                  "contact_id": "demo-c1"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ job, success: true }"
+          }
+        }
+      }
+    },
+    "/api/audio/{id}": {
+      "get": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Serve stored TTS audio (public, called by the telephony provider)",
+        "description": "Returns audio generated by the worker / support IVR from the in-memory audio store. IDs are random UUIDs and entries expire.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audio file",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Audio not found or expired"
+          }
+        }
+      }
+    },
+    "/api/exoml/{id}": {
+      "get": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "ExoML XML that plays stored TTS audio then hangs up (fetched by Exotel)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ExoML XML referencing /api/audio/{id}",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telephony/answer": {
+      "post": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Plivo answer URL for streaming AI voice calls (returns <Stream> XML)",
+        "description": "The worker passes dealership/contact/language/greeting as query params when placing a streaming call. Long values are stashed server-side and replaced with a short token inside the Stream URL. Returns <Response/> with 503 when TELEPHONY_PUBLIC_WSS_URL is unset.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "dealershipId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "mr"
+            }
+          },
+          {
+            "name": "greeting",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactName",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dealerName",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dealerCity",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plivo XML pointing at the /telephony/stream WebSocket",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TELEPHONY_PUBLIC_WSS_URL not configured",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/whatsapp": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Twilio inbound WhatsApp — AI Salesman auto-reply",
+        "description": "No JWT. When TWILIO_AUTH_TOKEN is set, requests must carry a valid X-Twilio-Signature header (HMAC-SHA1 over URL + sorted POST params). In production a missing token returns 503; in development validation is skipped. Matches the dealer by the To number and the contact by From, labels sentiment/intent with Gemini, writes a conversation row, updates the contact score/status, then replies async with an AI answer.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "From",
+                  "To"
+                ],
+                "properties": {
+                  "From": {
+                    "type": "string",
+                    "example": "whatsapp:+919876543210"
+                  },
+                  "To": {
+                    "type": "string",
+                    "example": "whatsapp:+919999999999"
+                  },
+                  "Body": {
+                    "type": "string"
+                  },
+                  "MessageSid": {
+                    "type": "string"
+                  },
+                  "NumMedia": {
+                    "type": "string"
+                  },
+                  "MediaUrl0": {
+                    "type": "string"
+                  },
+                  "MediaContentType0": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Empty TwiML <Response/>",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/voice": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Twilio voice call status callback",
+        "description": "No JWT. When TWILIO_AUTH_TOKEN is set, requests must carry a valid X-Twilio-Signature header (HMAC-SHA1 over URL + sorted POST params). In production a missing token returns 503; in development validation is skipped. Only terminal CallStatus values (completed, no-answer, busy, failed, canceled) are stored as conversations.",
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "CallSid": {
+                    "type": "string"
+                  },
+                  "CallStatus": {
+                    "type": "string",
+                    "example": "completed"
+                  },
+                  "From": {
+                    "type": "string"
+                  },
+                  "To": {
+                    "type": "string"
+                  },
+                  "Duration": {
+                    "type": "string"
+                  },
+                  "TranscriptionText": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Empty TwiML <Response/>",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/sms": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Twilio inbound SMS",
+        "description": "No JWT. When TWILIO_AUTH_TOKEN is set, requests must carry a valid X-Twilio-Signature header (HMAC-SHA1 over URL + sorted POST params). In production a missing token returns 503; in development validation is skipped. Logs the message, labels sentiment/intent and increments the contact score.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "From",
+                  "To"
+                ],
+                "properties": {
+                  "From": {
+                    "type": "string"
+                  },
+                  "To": {
+                    "type": "string"
+                  },
+                  "Body": {
+                    "type": "string"
+                  },
+                  "MessageSid": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Empty TwiML <Response/>",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/whatsapp-support": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Support Intake WhatsApp channel (tickets + staff alerts)",
+        "description": "No JWT. When TWILIO_AUTH_TOKEN is set, requests must carry a valid X-Twilio-Signature header (HMAC-SHA1 over URL + sorted POST params). In production a missing token returns 503; in development validation is skipped. Idempotent on MessageSid. Voice notes are transcribed via Sarvam, photos stored to S3 if configured. The ticket is always created before the customer reply / staff notification. Demo dealers receive no outbound sends.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "From",
+                  "To"
+                ],
+                "properties": {
+                  "From": {
+                    "type": "string"
+                  },
+                  "To": {
+                    "type": "string"
+                  },
+                  "Body": {
+                    "type": "string"
+                  },
+                  "MessageSid": {
+                    "type": "string"
+                  },
+                  "NumMedia": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TwiML <Response/> or inline <Message> acknowledgement",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/exotel/call-status": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Exotel terminal call status callback (token query param)",
+        "description": "Exotel posts CallSid + Status here. Updates the matching AgentJob status (completed/failed/pending) by idempotency_key. Requires ?token=EXOTEL_WEBHOOK_TOKEN (production returns 503 if unset; development skips when unset).",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "EXOTEL_WEBHOOK_TOKEN"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "CallSid": {
+                    "type": "string"
+                  },
+                  "Status": {
+                    "type": "string",
+                    "example": "completed"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Always acknowledged"
+          },
+          "403": {
+            "description": "Invalid webhook token"
+          }
+        }
+      }
+    },
+    "/api/support/voice/answer": {
+      "post": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Support IVR — Plivo Answer URL (consent + greeting, then record)",
+        "description": "Token-gated via ?token=SUPPORT_VOICE_TOKEN. Identifies the dealer from the To number, speaks recording consent + greeting, and returns <Record> XML pointing at /api/support/voice/capture. Note: mounted after the JWT-protected /api/support router.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "SUPPORT_VOICE_TOKEN"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "From": {
+                    "type": "string"
+                  },
+                  "To": {
+                    "type": "string"
+                  },
+                  "CallUUID": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plivo XML (Play/Speak + Record or Hangup)",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    },
+    "/api/support/voice/capture": {
+      "post": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Support IVR — recording received: transcribe, create ticket, then transfer or close",
+        "description": "Transcribes the recording with Sarvam (mr-IN), creates the support ticket BEFORE any transfer, repeats the note, then either hangs up (outside office hours / demo / no routed phone) or <Dial>s the routed staff member.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "SUPPORT_VOICE_TOKEN"
+          },
+          {
+            "name": "dealer",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "callUuid",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "RecordUrl": {
+                    "type": "string"
+                  },
+                  "RecordingUrl": {
+                    "type": "string"
+                  },
+                  "CallUUID": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plivo XML (Play/Speak + Dial or Hangup)",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    },
+    "/api/support/voice/transfer-status": {
+      "post": {
+        "tags": [
+          "Telephony"
+        ],
+        "summary": "Support IVR — Dial action result (marks ticket transferred if connected)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "SUPPORT_VOICE_TOKEN"
+          },
+          {
+            "name": "request",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Support request id"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "DialStatus": {
+                    "type": "string"
+                  },
+                  "DialHangupCause": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plivo XML (Hangup)",
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    }
+  }
+}
